@@ -1,4 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
+using ShoppingLists.Core;
+using ShoppingLists.ViewModels;
 
 namespace ShoppingLists
 {
@@ -15,8 +17,14 @@ namespace ShoppingLists
                     fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
                 });
 
+            var dataPath = Path.Combine(FileSystem.AppDataDirectory, "shoppinglist.json");
+            builder.Services.AddSingleton<IDataStore>(new JsonFileStore(dataPath));
+            builder.Services.AddSingleton<ShoppingListService>();
+            builder.Services.AddSingleton<MainViewModel>();
+            builder.Services.AddSingleton<MainPage>();
+
 #if DEBUG
-    		builder.Logging.AddDebug();
+            builder.Logging.AddDebug();
 #endif
 
             return builder.Build();
