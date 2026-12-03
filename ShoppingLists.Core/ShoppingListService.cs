@@ -44,6 +44,17 @@ public class ShoppingListService
         return true;
     }
 
+    /// <summary>Reorders the list to match <paramref name="orderedIds"/>; ids not listed keep their relative order at the end.</summary>
+    public void SetOrder(IEnumerable<Guid> orderedIds)
+    {
+        var rank = orderedIds.Select((id, i) => (id, i)).ToDictionary(t => t.id, t => t.i);
+        Data.Items = Data.Items
+            .Select((item, i) => (item, key: rank.TryGetValue(item.Id, out var r) ? r : rank.Count + i))
+            .OrderBy(t => t.key)
+            .Select(t => t.item)
+            .ToList();
+    }
+
     /// <summary>Removes the item from the list; its purchase history is kept.</summary>
     public bool DeleteItem(Guid id) => Data.Items.RemoveAll(i => i.Id == id) > 0;
 

@@ -28,7 +28,7 @@
 		<MauiXamlInflator>SourceGen</MauiXamlInflator>
 
 		<!-- Display name -->
-		<ApplicationTitle>ShoppingLists</ApplicationTitle>
+		<ApplicationTitle>LikelyList</ApplicationTitle>
 
 		<!-- App Identifier -->
 		<ApplicationId>com.companyname.shoppinglists</ApplicationId>

@@ -98,6 +98,19 @@ public class ShoppingListServiceTests
     }
 
     [Fact]
+    public void SetOrderReordersItems()
+    {
+        var svc = NewService();
+        var a = svc.AddItem("a", "")!;
+        var b = svc.AddItem("b", "")!;
+        var c = svc.AddItem("c", "")!;
+
+        svc.SetOrder(new[] { c.Id, a.Id });   // b not listed: goes after the listed ones
+
+        Assert.Equal(new[] { "c", "a", "b" }, svc.Items.Select(i => i.Name));
+    }
+
+    [Fact]
     public void SuggestionsAreCapped()
     {
         var svc = NewService() ;

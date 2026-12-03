@@ -5,7 +5,7 @@
              x:Class="ShoppingLists.MainPage"
              x:Name="Root"
              x:DataType="vm:MainViewModel"
-             Title="Shopping List">
+             Title="LikelyList">
 
     <Grid RowDefinitions="Auto,Auto,*" Padding="12" RowSpacing="10">
 
@@ -96,7 +96,9 @@
         <!-- The list -->
         <CollectionView Grid.Row="2"
                         ItemsSource="{Binding Items}"
-                        SelectionMode="None">
+                        SelectionMode="None"
+                        CanReorderItems="True"
+                        ReorderCompleted="OnReorderCompleted">
             <CollectionView.EmptyView>
                 <Label Text="Nothing on the list yet. Type an item above or tap a suggestion."
                        HorizontalTextAlignment="Center"

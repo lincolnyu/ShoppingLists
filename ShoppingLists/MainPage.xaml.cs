@@ -20,5 +20,7 @@ namespace ShoppingLists
         }
 
         private void OnNameCompleted(object? sender, EventArgs e) => RemarkEntry.Focus();
+
+        private void OnReorderCompleted(object? sender, EventArgs e) => _viewModel.OnReordered();
     }
 }

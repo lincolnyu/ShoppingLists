@@ -77,7 +77,8 @@ public class MainViewModel : ObservableObject
         {
             var item = _service.AddItem(NameInput, RemarkInput);
             if (item is null) return;
-            Items.Add(Wrap(item));
+            Items.Insert(FirstBoughtIndex(), Wrap(item));
+            PersistOrder();
         }
         else
         {
@@ -132,9 +133,32 @@ public class MainViewModel : ObservableObject
     {
         if (_editing == item) CancelEdit();
         _service.SetBought(item.Id, bought);
+
+        // Bought items sink to the very bottom; unticked ones surface to the very top.
+        var from = Items.IndexOf(item);
+        var to = bought ? Items.Count - 1 : 0;
+        if (from >= 0 && from != to) Items.Move(from, to);
+        PersistOrder();
+
         RefreshSuggestions();
         Save();
     }
+
+    /// <summary>Called by the page after a drag-and-drop reorder.</summary>
+    public void OnReordered()
+    {
+        PersistOrder();
+        Save();
+    }
+
+    private int FirstBoughtIndex()
+    {
+        for (var i = 0; i < Items.Count; i++)
+            if (Items[i].IsBought) return i;
+        return Items.Count;
+    }
+
+    private void PersistOrder() => _service.SetOrder(Items.Select(i => i.Id));
 
     private ItemViewModel Wrap(ShoppingItem item) => new(item, OnBoughtChanged);
 
