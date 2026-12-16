@@ -20,3 +20,14 @@ dotnet build ShoppingLists/ShoppingLists.csproj -f net10.0-windows10.0.19041.0
 ```
 
 The app needs the .NET MAUI workload (`dotnet workload install maui`).
+
+## Android APK for sideloading
+
+```
+.\build-apk.ps1            # build signed release APK and install over USB if a phone is connected
+.\build-apk.ps1 -NoInstall # build only
+```
+
+Signing uses `ShoppingLists/signing.local.props` (gitignored), which points at a keystore and a
+password file under `%USERPROFILE%\.keys`. The password file must contain the password on two
+lines, because apksigner reads it once for the store and once for the key.
