@@ -7,10 +7,34 @@
              x:DataType="vm:MainViewModel"
              Title="LikelyList">
 
-    <Grid RowDefinitions="Auto,Auto,*" Padding="12" RowSpacing="10">
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Padding="12" RowSpacing="10">
+
+        <!-- Open list header: always on top -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <Label Grid.Column="0"
+                   Text="{Binding CurrentListName, StringFormat='▾  {0}'}"
+                   FontSize="20"
+                   FontAttributes="Bold"
+                   LineBreakMode="TailTruncation"
+                   VerticalOptions="Center" />
+            <Label Grid.Column="1"
+                   Text="{Binding CurrentSummary}"
+                   FontSize="14"
+                   VerticalOptions="Center"
+                   TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+            <Button Grid.Column="2"
+                    Text="⋯"
+                    FontSize="20"
+                    Padding="0"
+                    WidthRequest="40"
+                    HeightRequest="40"
+                    BackgroundColor="Transparent"
+                    TextColor="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource Gray300}}"
+                    Clicked="OnListMenuClicked" />
+        </Grid>
 
         <!-- Composer: item name + remark + Add/Save -->
-        <Border Grid.Row="0"
+        <Border Grid.Row="1"
                 Padding="10"
                 StrokeThickness="0"
                 BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray900}}">
@@ -44,7 +68,7 @@
         </Border>
 
         <!-- Likely items as chips (name box empty) -->
-        <ScrollView Grid.Row="1"
+        <ScrollView Grid.Row="2"
                     Orientation="Horizontal"
                     HorizontalScrollBarVisibility="Never"
                     IsVisible="{Binding ShowSuggestions}">
@@ -69,7 +93,7 @@
         </ScrollView>
 
         <!-- Completions popup (typing) -->
-        <Border Grid.Row="1"
+        <Border Grid.Row="2"
                 Padding="0"
                 StrokeThickness="1"
                 Stroke="{AppThemeBinding Light={StaticResource Gray300}, Dark={StaticResource Gray600}}"
@@ -94,7 +118,7 @@
         </Border>
 
         <!-- The list -->
-        <CollectionView Grid.Row="2"
+        <CollectionView Grid.Row="3"
                         ItemsSource="{Binding Items}"
                         SelectionMode="None"
                         CanReorderItems="True"
@@ -149,6 +173,47 @@
                 </DataTemplate>
             </CollectionView.ItemTemplate>
         </CollectionView>
+
+        <!-- Other lists, collapsed; capped height (set in code), scrolls on its own -->
+        <Border Grid.Row="4"
+                Padding="0,6,0,0"
+                StrokeThickness="0"
+                BackgroundColor="Transparent">
+            <ScrollView x:Name="OtherListsScroll">
+                <VerticalStackLayout>
+                    <BoxView HeightRequest="1"
+                             Margin="0,0,0,4"
+                             Color="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}" />
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding OtherLists}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ListSummaryViewModel">
+                                <Grid ColumnDefinitions="*,Auto" Padding="4,10" ColumnSpacing="8">
+                                    <Grid.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MainViewModel}}, Path=OpenListCommand}"
+                                                              CommandParameter="{Binding .}" />
+                                    </Grid.GestureRecognizers>
+                                    <Label Grid.Column="0"
+                                           Text="{Binding Name, StringFormat='▸  {0}'}"
+                                           FontSize="17"
+                                           LineBreakMode="TailTruncation" />
+                                    <Label Grid.Column="1"
+                                           Text="{Binding Summary}"
+                                           FontSize="14"
+                                           VerticalOptions="Center"
+                                           TextColor="{AppThemeBinding Light={StaticResource Gray500}, Dark={StaticResource Gray400}}" />
+                                </Grid>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                    <Button Text="+  New list"
+                            HorizontalOptions="Start"
+                            Padding="4,8"
+                            BackgroundColor="Transparent"
+                            TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}"
+                            Clicked="OnNewListClicked" />
+                </VerticalStackLayout>
+            </ScrollView>
+        </Border>
     </Grid>
 
 </ContentPage>

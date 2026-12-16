@@ -45,12 +45,12 @@ public class ShoppingListServiceTests
         Assert.True(svc.SetBought(item.Id, true));
         Assert.True(item.IsBought);
         Assert.Equal(_now, item.BoughtAt);
-        Assert.Single(svc.Data.Purchases);
+        Assert.Single(svc.Current.Purchases);
 
         Assert.True(svc.SetBought(item.Id, false));
         Assert.False(item.IsBought);
         Assert.Null(item.BoughtAt);
-        Assert.Empty(svc.Data.Purchases);
+        Assert.Empty(svc.Current.Purchases);
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public class ShoppingListServiceTests
 
         Assert.True(svc.DeleteItem(item.Id));
         Assert.Empty(svc.Items);
-        Assert.Single(svc.Data.Purchases);
+        Assert.Single(svc.Current.Purchases);
         Assert.Contains("milk", svc.GetCompletions("mi"));
     }
 
@@ -140,7 +140,7 @@ public class ShoppingListServiceTests
             Assert.Single(reloaded.Items);
             Assert.Equal("milk", reloaded.Items[0].Name);
             Assert.True(reloaded.Items[0].IsBought);
-            Assert.Single(reloaded.Data.Purchases);
+            Assert.Single(reloaded.Current.Purchases);
             Assert.Equal(new[] { "milk" }, reloaded.GetCompletions("il"));
         }
         finally

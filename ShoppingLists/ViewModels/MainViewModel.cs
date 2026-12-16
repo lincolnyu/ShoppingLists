@@ -21,17 +21,23 @@ public class MainViewModel : ObservableObject
         PickCommand = new Command<string>(Pick);
         EditCommand = new Command<ItemViewModel>(BeginEdit);
         DeleteCommand = new Command<ItemViewModel>(Delete);
+        OpenListCommand = new Command<ListSummaryViewModel>(OpenList);
     }
 
+    /// <summary>Items of the open list.</summary>
     public ObservableCollection<ItemViewModel> Items { get; } = new();
     public ObservableCollection<string> Suggestions { get; } = new();
     public ObservableCollection<string> Completions { get; } = new();
+
+    /// <summary>Collapsed headers of every list except the open one, in the saved order.</summary>
+    public ObservableCollection<ListSummaryViewModel> OtherLists { get; } = new();
 
     public ICommand SubmitCommand { get; }
     public ICommand CancelEditCommand { get; }
     public ICommand PickCommand { get; }
     public ICommand EditCommand { get; }
     public ICommand DeleteCommand { get; }
+    public ICommand OpenListCommand { get; }
 
     public string NameInput
     {
@@ -55,6 +61,18 @@ public class MainViewModel : ObservableObject
     public bool IsEditing => _editing is not null;
     public string SubmitText => IsEditing ? "Save" : "Add";
 
+    // ---- Open list header ----
+
+    public string CurrentListName => _service.Current.Name;
+    public string CurrentSummary => Summarize(_service.Current);
+    public bool TrackHistory => _service.Current.TrackHistory;
+    public bool CanDeleteCurrent => _service.Lists.Count > 1;
+    public bool CanMoveCurrentUp => _service.Lists[0] != _service.Current;
+    public bool CanMoveCurrentDown => _service.Lists[^1] != _service.Current;
+    public bool HasTicked => _service.Current.TickedCount > 0;
+
+    public static string Summarize(ItemList list) => $"{list.TickedCount}/{list.Items.Count}";
+
     /// <summary>Likely items, shown as chips while the name box is empty.</summary>
     public bool ShowSuggestions => NameKey.Clean(NameInput).Length == 0 && Suggestions.Count > 0;
 
@@ -66,10 +84,111 @@ public class MainViewModel : ObservableObject
         if (_loaded) return;
         _loaded = true;
         await _service.LoadAsync();
+        LoadCurrentList();
+    }
+
+    // ---- List management (prompts are shown by the page) ----
+
+    public void AddList(string? name)
+    {
+        if (_service.AddList(name) is null) return;
+        LoadCurrentList();
+        Save();
+    }
+
+    public void RenameCurrent(string? name)
+    {
+        if (!_service.RenameList(_service.Current.Id, name)) return;
+        RefreshListInfo();
+        Save();
+    }
+
+    public void DuplicateCurrent()
+    {
+        if (_service.DuplicateList(_service.Current.Id) is null) return;
+        LoadCurrentList();
+        Save();
+    }
+
+    public void DeleteCurrent()
+    {
+        if (!_service.DeleteList(_service.Current.Id)) return;
+        LoadCurrentList();
+        Save();
+    }
+
+    public void MoveCurrent(int delta)
+    {
+        if (!_service.MoveList(_service.Current.Id, delta)) return;
+        RefreshListInfo();
+        Save();
+    }
+
+    public void SetTrackHistory(bool track)
+    {
+        if (!_service.SetTrackHistory(_service.Current.Id, track)) return;
+        RefreshSuggestions();
+        RefreshListInfo();
+        Save();
+    }
+
+    public void ClearTicked()
+    {
+        if (_service.ClearTicked() == 0) return;
+        if (_editing is not null && !_service.Items.Contains(_editing.Item)) CancelEdit();
+        foreach (var vm in Items.Where(i => i.IsBought).ToList()) Items.Remove(vm);
+        RefreshSuggestions();
+        RefreshListInfo();
+        Save();
+    }
+
+    public void ResetList()
+    {
+        if (_service.ResetList() == 0) return;
+        foreach (var vm in Items) vm.Refresh();
+        RefreshListInfo();
+        Save();
+    }
+
+    private void OpenList(ListSummaryViewModel? list)
+    {
+        if (list is null || !_service.SelectList(list.Id)) return;
+        LoadCurrentList();
+        Save();
+    }
+
+    /// <summary>Rebuilds everything shown for the open list (after switching, adding or deleting lists).</summary>
+    private void LoadCurrentList()
+    {
+        _editing = null;
+        _pickedName = null;
+        NameInput = "";
+        RemarkInput = "";
+        RaiseEditingChanged();
+
         Items.Clear();
         foreach (var item in _service.Items) Items.Add(Wrap(item));
         RefreshSuggestions();
+        RefreshListInfo();
     }
+
+    private void RefreshListInfo()
+    {
+        var current = _service.Current;
+        OtherLists.Clear();
+        foreach (var list in _service.Lists)
+            if (list != current) OtherLists.Add(new ListSummaryViewModel(list));
+
+        Raise(nameof(CurrentListName));
+        Raise(nameof(CurrentSummary));
+        Raise(nameof(TrackHistory));
+        Raise(nameof(CanDeleteCurrent));
+        Raise(nameof(CanMoveCurrentUp));
+        Raise(nameof(CanMoveCurrentDown));
+        Raise(nameof(HasTicked));
+    }
+
+    // ---- Items ----
 
     private void Submit()
     {
@@ -91,6 +210,7 @@ public class MainViewModel : ObservableObject
         RemarkInput = "";
         RaiseEditingChanged();
         RefreshSuggestions();
+        RefreshListInfo();
         Save();
     }
 
@@ -126,6 +246,7 @@ public class MainViewModel : ObservableObject
         _service.DeleteItem(item.Id);
         Items.Remove(item);
         RefreshSuggestions();
+        RefreshListInfo();
         Save();
     }
 
@@ -141,6 +262,8 @@ public class MainViewModel : ObservableObject
         PersistOrder();
 
         RefreshSuggestions();
+        Raise(nameof(CurrentSummary));
+        Raise(nameof(HasTicked));
         Save();
     }
 

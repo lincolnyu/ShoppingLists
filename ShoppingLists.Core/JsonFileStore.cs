@@ -25,14 +25,25 @@ public class JsonFileStore : IDataStore
 
     public async Task SaveAsync(ShoppingData data)
     {
-        var dir = Path.GetDirectoryName(_path);
-        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-
-        var tmp = _path + ".tmp";
-        await using (var stream = File.Create(tmp))
+        // Saves are fired without awaiting from the UI; serialize them so two never share the temp file.
+        await _saveLock.WaitAsync();
+        try
         {
-            await JsonSerializer.SerializeAsync(stream, data, Options);
+            var dir = Path.GetDirectoryName(_path);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+
+            var tmp = _path + ".tmp";
+            await using (var stream = File.Create(tmp))
+            {
+                await JsonSerializer.SerializeAsync(stream, data, Options);
+            }
+            File.Move(tmp, _path, overwrite: true);
         }
-        File.Move(tmp, _path, overwrite: true);
+        finally
+        {
+            _saveLock.Release();
+        }
     }
+
+    private readonly SemaphoreSlim _saveLock = new(1, 1);
 }

@@ -78,3 +78,26 @@ feed the likelihood ranking.
 | Core | `JsonFileStore.cs` | persistence |
 | App | `ViewModels/MainViewModel.cs` | page state and commands |
 | App | `MainPage.xaml` | the single page |
+
+## Multiple lists (2026-12-16)
+
+The app holds several flat lists (groceries, reusable checklists, ...). No hierarchy: it adds
+little for these uses and maps badly onto Google Tasks, where one LikelyList list is meant to map
+to one Tasks task list (items to tasks, not subtasks) in a later step.
+
+- **Layout.** The open list is always at the top: header (`▾ Name`, ticked/total, `⋯` menu),
+  composer, suggestions, items. The other lists sit underneath as collapsed rows in saved order
+  (open list omitted), then `+ New list`. That panel is capped at 38% of the page height and
+  scrolls on its own. Tapping a row opens that list; it does not change the saved order.
+- **List menu (`⋯`).** Rename, Duplicate, Move up/down, Clear ticked items, Untick all (reset),
+  turn history & suggestions on/off, Delete list (not offered for the last list; confirmed).
+- **History is per list.** Purchases and "likely" suggestions belong to each list. Name
+  autocompletion is shared across lists.
+- **History & suggestions switch** (`TrackHistory`, on by default). Off suits checklists: ticking
+  records nothing and no suggestions are shown.
+- **Clear ticked** removes ticked items; history is kept. **Reset** unticks everything; recorded
+  purchases are kept because they happened. Unticking an item removes only the record of that tick.
+- **Duplicate** copies items (unticked, new ids) into a new list after the original, without history.
+- **Data.** `ShoppingData` v2: `Lists` (each `ItemList` has `Id, Name, TrackHistory, Items,
+  Purchases`), `CurrentListId`, shared `KnownNames`. A v1 file (top-level `Items`/`Purchases`) is
+  migrated on load into a list named "Shopping".
